@@ -1,0 +1,167 @@
+{
+  "order": 1,
+  "slug": "attention-is-all-you-need",
+  "title": "Attention Is All You Need",
+  "shortTitle": "Transformer",
+  "authors": "Ashish Vaswani et al.",
+  "year": 2017,
+  "arxiv": "1706.03762",
+  "module": "Transformer Foundations",
+  "difficulty": "Foundation",
+  "minutes": 75,
+  "prerequisites": [
+    "Vectors and matrix multiplication",
+    "Softmax and basic probability",
+    "Neural-network training basics"
+  ],
+  "oneLine": "The Transformer replaces recurrence with parallel attention, letting every token directly gather the information it needs from every other token.",
+  "problem": [
+    "Recurrent networks process tokens one after another, which limits training parallelism and creates a long path between distant words.",
+    "Convolutional sequence models parallelize better, but many layers may be needed before far-apart tokens can interact.",
+    "Machine translation needs both global context and an autoregressive decoder that cannot look at future target tokens."
+  ],
+  "intuition": [
+    "Treat each token as a student with a question. Its query asks what it needs, keys advertise what other tokens contain, and values carry the information that may be copied.",
+    "A dot product scores query-key compatibility; softmax turns all scores into a probability-like mixing rule; the weighted values form a context-aware token representation.",
+    "Multiple heads create several independent information channels, while residual paths, normalization, and a token-wise MLP make the attention operation trainable and expressive."
+  ],
+  "visual": {
+    "title": "One encoder-decoder Transformer pass",
+    "caption": "The encoder builds contextual source representations; the masked decoder combines earlier target tokens with source information before predicting the next token.",
+    "steps": [
+      "Embed tokens and add position signals so order is available.",
+      "Encoder self-attention mixes source tokens, then an MLP transforms each position.",
+      "Masked decoder self-attention sees only the current prefix; cross-attention reads encoder outputs.",
+      "A vocabulary projection and softmax produce next-token probabilities."
+    ]
+  },
+  "math": [
+    {
+      "name": "Scaled dot-product attention",
+      "formula": "Attention(Q,K,V) = softmax(QKᵀ / √dₖ)V",
+      "plainEnglish": "Compare every query with every key, divide scores by the key width to prevent saturated softmax, then average values using the resulting weights.",
+      "variables": [
+        "Q: matrix of queries",
+        "K: matrix of keys",
+        "V: matrix of values",
+        "dₖ: key-vector dimension"
+      ]
+    },
+    {
+      "name": "Multi-head attention",
+      "formula": "headᵢ = Attention(QWᵢQ, KWᵢK, VWᵢV); MHA = Concat(head₁…headₕ)Wᴼ",
+      "plainEnglish": "Project the same sequence into several smaller attention spaces, run attention independently, concatenate the results, and mix them once more.",
+      "variables": [
+        "h: number of heads",
+        "WᵢQ,WᵢK,WᵢV: learned head projections",
+        "Wᴼ: output projection"
+      ]
+    },
+    {
+      "name": "Position-wise feed-forward network",
+      "formula": "FFN(x) = max(0, xW₁ + b₁)W₂ + b₂",
+      "plainEnglish": "After tokens exchange information, the same two-layer MLP independently computes new features at every position.",
+      "variables": [
+        "x: one token state",
+        "W₁,W₂: learned matrices",
+        "b₁,b₂: learned biases"
+      ]
+    },
+    {
+      "name": "Sinusoidal position encoding",
+      "formula": "PE(pos,2i)=sin(pos/10000^(2i/d)); PE(pos,2i+1)=cos(pos/10000^(2i/d))",
+      "plainEnglish": "Each position receives a deterministic pattern of waves at different frequencies, giving attention access to order and relative offsets.",
+      "variables": [
+        "pos: token position",
+        "i: frequency index",
+        "d: model width"
+      ]
+    }
+  ],
+  "workedExample": {
+    "title": "A two-token attention calculation",
+    "setup": "For one query, suppose its scaled scores against the tokens cat and sleeps are [2, 0]. Their scalar values are [10, 4].",
+    "steps": [
+      "Softmax gives approximately [0.881, 0.119].",
+      "Multiply values by weights: 0.881×10 and 0.119×4.",
+      "Add them to obtain 9.286, a context vector dominated by cat."
+    ],
+    "answer": "The query retrieves mostly the first token because its compatibility score was much larger; attention is content-dependent weighted retrieval."
+  },
+  "implementation": [
+    "Represent Q, K, and V as [batch, heads, sequence, head_dim], compute scores with a batched matrix multiply, and apply the mask before softmax.",
+    "Use a large negative value for forbidden decoder positions so their softmax weights become effectively zero.",
+    "Include residual connections around attention and the MLP, and apply dropout at attention weights, residual branches, and embeddings as appropriate.",
+    "For inference, cache earlier decoder keys and values so each generated token computes only its new projections."
+  ],
+  "readingGuide": {
+    "before": [
+      "Sketch Q, K, and V for a three-token sentence.",
+      "Review why softmax is unchanged by adding one constant to every logit."
+    ],
+    "while": [
+      "Track tensor shapes through Figure 1 and the attention equation.",
+      "Separate architectural ideas from translation-specific training details."
+    ],
+    "after": [
+      "Re-derive the √dₖ scaling from dot-product variance.",
+      "Implement masked single-head attention before adding multi-head projections."
+    ]
+  },
+  "memoryHooks": [
+    "Query asks, key labels, value answers.",
+    "Attention communicates across tokens; the MLP computes within each token.",
+    "Masking controls information flow, while positions supply order."
+  ],
+  "interview": [
+    {
+      "question": "Why divide attention logits by √dₖ?",
+      "answer": "If query and key components have unit variance, their dot product has variance proportional to dₖ. Scaling restores roughly unit variance, preventing softmax from becoming extremely peaked and gradients from shrinking."
+    },
+    {
+      "question": "Why use multiple attention heads?",
+      "answer": "Heads learn different projected similarity spaces, so the layer can represent several relations at once. Splitting the width also keeps total attention projection cost near that of one full-width head."
+    },
+    {
+      "question": "What makes decoder self-attention autoregressive?",
+      "answer": "A causal upper-triangular mask removes attention to future target positions. At training time all positions are computed in parallel, but each prediction receives only its prefix."
+    }
+  ],
+  "pitfalls": [
+    "Attention weights are useful diagnostics but are not guaranteed causal explanations of model decisions.",
+    "Without position information, self-attention is permutation-equivariant and cannot distinguish reordered tokens by order alone.",
+    "Standard full attention materializes or conceptually handles an n×n score matrix, so sequence cost grows quadratically."
+  ],
+  "quiz": [
+    {
+      "question": "Which matrix carries the information that is finally mixed?",
+      "choices": [
+        "Queries",
+        "Keys",
+        "Values"
+      ],
+      "correct": 2,
+      "explanation": "Queries and keys determine weights; those weights combine the value vectors."
+    },
+    {
+      "question": "What does a causal mask prevent?",
+      "choices": [
+        "Reading future target tokens",
+        "Using multiple heads",
+        "Applying the MLP"
+      ],
+      "correct": 0,
+      "explanation": "It sets future-position logits to negative infinity before softmax."
+    },
+    {
+      "question": "Why is self-attention highly parallel during training?",
+      "choices": [
+        "It has no learned parameters",
+        "All sequence positions can be computed with matrix operations",
+        "It removes backpropagation"
+      ],
+      "correct": 1,
+      "explanation": "Unlike recurrence, the layer does not require the previous hidden state to compute the next position."
+    }
+  ]
+}

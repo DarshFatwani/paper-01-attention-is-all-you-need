@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en" data-theme="transformer">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A beginner-first, end-to-end visual guide to Attention Is All You Need.">
+  <meta property="og:title" content="Transformer — Paper 01 Explained">
+  <meta property="og:description" content="Intuition, visual mechanism, math, worked example, implementation notes, interview prep, and quiz.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://darshfatwani.github.io/paper-01-attention-is-all-you-need/">
+  <meta property="og:image" content="https://darshfatwani.github.io/paper-01-attention-is-all-you-need/og.jpg">
+  <link rel="canonical" href="https://darshfatwani.github.io/paper-01-attention-is-all-you-need/">
+  <title>Transformer · Paper 01 Explained</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">Skip to lesson</a>
+  <div class="reading-line" aria-hidden="true"><span id="reading-progress"></span></div>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Paper explained home">
+      <span class="brand-mark">P/01</span>
+      <span>Paper, decoded.</span>
+    </a>
+    <nav class="desktop-nav" aria-label="Lesson sections">
+      <a href="#intuition">Intuition</a>
+      <a href="#visual">Visual</a>
+      <a href="#math">Math</a>
+      <a href="#paper">Paper guide</a>
+      <a href="#interview">Interview</a>
+    </nav>
+    <a class="header-link" href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noreferrer">Original paper ↗</a>
+  </header>
+
+  <main id="lesson">
+    <section class="hero" id="top">
+      <div class="hero-copy reveal">
+        <div class="meta-row">
+          <span class="pill">Paper 01 / 27</span>
+          <span>Transformer Foundations</span>
+          <span>2017</span>
+        </div>
+        <p class="kicker">ZERO → INTUITION → MATH → IMPLEMENTATION</p>
+        <h1>Attention Is All You Need</h1>
+        <p class="hero-summary">The Transformer replaces recurrence with parallel attention, letting every token directly gather the information it needs from every other token.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#problem">Start the lesson</a>
+          <a class="button button-secondary" href="https://arxiv.org/pdf/1706.03762" target="_blank" rel="noreferrer">Open paper PDF ↗</a>
+        </div>
+      </div>
+      <aside class="paper-ticket reveal" aria-label="Paper overview">
+        <div class="ticket-top"><span>READING PASS</span><strong>01</strong></div>
+        <div class="ticket-center">
+          <p>Transformer</p>
+          <div class="ticket-code" aria-hidden="true"><i style="height:13px"></i><i style="height:20px"></i><i style="height:27px"></i><i style="height:34px"></i><i style="height:13px"></i><i style="height:20px"></i><i style="height:27px"></i><i style="height:34px"></i><i style="height:13px"></i><i style="height:20px"></i><i style="height:27px"></i><i style="height:34px"></i><i style="height:13px"></i><i style="height:20px"></i><i style="height:27px"></i><i style="height:34px"></i><i style="height:13px"></i><i style="height:20px"></i><i style="height:27px"></i><i style="height:34px"></i><i style="height:13px"></i><i style="height:20px"></i></div>
+        </div>
+        <dl>
+          <div><dt>Authors</dt><dd>Ashish Vaswani et al.</dd></div>
+          <div><dt>Level</dt><dd>Foundation</dd></div>
+          <div><dt>Time</dt><dd>75 min</dd></div>
+          <div><dt>arXiv</dt><dd>1706.03762</dd></div>
+        </dl>
+      </aside>
+    </section>
+
+    <section class="lesson-strip" aria-label="Lesson path">
+      <span><b>01</b>Problem</span>
+<span><b>02</b>Intuition</span>
+<span><b>03</b>Mechanism</span>
+<span><b>04</b>Math</span>
+<span><b>05</b>Example</span>
+<span><b>06</b>Build</span>
+<span><b>07</b>Read</span>
+<span><b>08</b>Recall</span>
+<span><b>09</b>Interview</span>
+<span><b>10</b>Quiz</span>
+    </section>
+
+    <section class="content-section" id="prerequisites" data-section="prerequisites">
+      
+  <div class="section-head">
+    <p class="eyebrow">Before you begin</p>
+    <h2>Three ideas to know first</h2>
+    <p class="section-lede">Do not worry if these are fuzzy. Use them as a checklist, then return after the lesson.</p>
+  </div>
+      <div class="prereq-grid"><article><span>01</span><p>Vectors and matrix multiplication</p></article>
+<article><span>02</span><p>Softmax and basic probability</p></article>
+<article><span>03</span><p>Neural-network training basics</p></article></div>
+      <button class="complete-button" type="button" data-complete="prerequisites">Mark section complete</button>
+    </section>
+
+    <section class="content-section split-section" id="problem" data-section="problem">
+      <div>
+  <div class="section-head">
+    <p class="eyebrow">01 · The problem</p>
+    <h2>Why did this paper need to exist?</h2>
+    
+  </div></div>
+      <div class="big-list"><article class="reveal"><span>01</span><p>Recurrent networks process tokens one after another, which limits training parallelism and creates a long path between distant words.</p></article>
+<article class="reveal"><span>02</span><p>Convolutional sequence models parallelize better, but many layers may be needed before far-apart tokens can interact.</p></article>
+<article class="reveal"><span>03</span><p>Machine translation needs both global context and an autoregressive decoder that cannot look at future target tokens.</p></article></div>
+      <button class="complete-button" type="button" data-complete="problem">Mark section complete</button>
+    </section>
+
+    <section class="content-section" id="intuition" data-section="intuition">
+      
+  <div class="section-head">
+    <p class="eyebrow">02 · Intuition</p>
+    <h2>Build the mental model before the equations</h2>
+    <p class="section-lede">If you can retell these ideas in your own words, the derivation will feel much lighter.</p>
+  </div>
+      <div class="intuition-grid"><article class="number-card reveal"><span>01</span><p>Treat each token as a student with a question. Its query asks what it needs, keys advertise what other tokens contain, and values carry the information that may be copied.</p></article>
+<article class="number-card reveal"><span>02</span><p>A dot product scores query-key compatibility; softmax turns all scores into a probability-like mixing rule; the weighted values form a context-aware token representation.</p></article>
+<article class="number-card reveal"><span>03</span><p>Multiple heads create several independent information channels, while residual paths, normalization, and a token-wise MLP make the attention operation trainable and expressive.</p></article></div>
+      <button class="complete-button" type="button" data-complete="intuition">Mark section complete</button>
+    </section>
+
+    <section class="content-section visual-section" id="visual" data-section="visual">
+      
+  <div class="section-head">
+    <p class="eyebrow">03 · Visual mechanism</p>
+    <h2>One encoder-decoder Transformer pass</h2>
+    <p class="section-lede">The encoder builds contextual source representations; the masked decoder combines earlier target tokens with source information before predicting the next token.</p>
+  </div>
+      <div class="visual-lab reveal" data-visual>
+        <div class="pipeline" role="img" aria-label="One encoder-decoder Transformer pass: four-stage mechanism"><div class="pipeline-node is-active" data-node="0"><span>1</span><strong>Tokens</strong></div><div class="pipeline-arrow" aria-hidden="true">→</div>
+<div class="pipeline-node" data-node="1"><span>2</span><strong>Q · K · V</strong></div><div class="pipeline-arrow" aria-hidden="true">→</div>
+<div class="pipeline-node" data-node="2"><span>3</span><strong>Context mix</strong></div><div class="pipeline-arrow" aria-hidden="true">→</div>
+<div class="pipeline-node" data-node="3"><span>4</span><strong>Next representation</strong></div></div>
+        <div class="visual-steps"><button type="button" class="visual-step is-active" data-step="0"><span>1</span>Embed tokens and add position signals so order is available.</button>
+<button type="button" class="visual-step" data-step="1"><span>2</span>Encoder self-attention mixes source tokens, then an MLP transforms each position.</button>
+<button type="button" class="visual-step" data-step="2"><span>3</span>Masked decoder self-attention sees only the current prefix; cross-attention reads encoder outputs.</button>
+<button type="button" class="visual-step" data-step="3"><span>4</span>A vocabulary projection and softmax produce next-token probabilities.</button></div>
+        <div class="visual-status" aria-live="polite"><span>Step 1</span><p>Embed tokens and add position signals so order is available.</p></div>
+      </div>
+      <button class="complete-button" type="button" data-complete="visual">Mark section complete</button>
+    </section>
+
+    <section class="content-section" id="math" data-section="math">
+      
+  <div class="section-head">
+    <p class="eyebrow">04 · The math</p>
+    <h2>Decode the equations, one block at a time</h2>
+    <p class="section-lede">Read the plain-English sentence first. Then match each symbol to its job.</p>
+  </div>
+      <div class="math-stack">
+      <article class="math-card reveal">
+        <div class="math-number">M1</div>
+        <div>
+          <h3>Scaled dot-product attention</h3>
+          <div class="formula" role="math" aria-label="Scaled dot-product attention">Attention(Q,K,V) = softmax(QKᵀ / √dₖ)V</div>
+          <p>Compare every query with every key, divide scores by the key width to prevent saturated softmax, then average values using the resulting weights.</p>
+          <details>
+            <summary>Decode every symbol</summary>
+            <ul class="symbol-list"><li>Q: matrix of queries</li>
+<li>K: matrix of keys</li>
+<li>V: matrix of values</li>
+<li>dₖ: key-vector dimension</li></ul>
+          </details>
+        </div>
+      </article>
+
+      <article class="math-card reveal">
+        <div class="math-number">M2</div>
+        <div>
+          <h3>Multi-head attention</h3>
+          <div class="formula" role="math" aria-label="Multi-head attention">headᵢ = Attention(QWᵢQ, KWᵢK, VWᵢV); MHA = Concat(head₁…headₕ)Wᴼ</div>
+          <p>Project the same sequence into several smaller attention spaces, run attention independently, concatenate the results, and mix them once more.</p>
+          <details>
+            <summary>Decode every symbol</summary>
+            <ul class="symbol-list"><li>h: number of heads</li>
+<li>WᵢQ,WᵢK,WᵢV: learned head projections</li>
+<li>Wᴼ: output projection</li></ul>
+          </details>
+        </div>
+      </article>
+
+      <article class="math-card reveal">
+        <div class="math-number">M3</div>
+        <div>
+          <h3>Position-wise feed-forward network</h3>
+          <div class="formula" role="math" aria-label="Position-wise feed-forward network">FFN(x) = max(0, xW₁ + b₁)W₂ + b₂</div>
+          <p>After tokens exchange information, the same two-layer MLP independently computes new features at every position.</p>
+          <details>
+            <summary>Decode every symbol</summary>
+            <ul class="symbol-list"><li>x: one token state</li>
+<li>W₁,W₂: learned matrices</li>
+<li>b₁,b₂: learned biases</li></ul>
+          </details>
+        </div>
+      </article>
+
+      <article class="math-card reveal">
+        <div class="math-number">M4</div>
+        <div>
+          <h3>Sinusoidal position encoding</h3>
+          <div class="formula" role="math" aria-label="Sinusoidal position encoding">PE(pos,2i)=sin(pos/10000^(2i/d)); PE(pos,2i+1)=cos(pos/10000^(2i/d))</div>
+          <p>Each position receives a deterministic pattern of waves at different frequencies, giving attention access to order and relative offsets.</p>
+          <details>
+            <summary>Decode every symbol</summary>
+            <ul class="symbol-list"><li>pos: token position</li>
+<li>i: frequency index</li>
+<li>d: model width</li></ul>
+          </details>
+        </div>
+      </article></div>
+      <button class="complete-button" type="button" data-complete="math">Mark section complete</button>
+    </section>
+
+    <section class="content-section example-section" id="example" data-section="example">
+      
+  <div class="section-head">
+    <p class="eyebrow">05 · Worked example</p>
+    <h2>A two-token attention calculation</h2>
+    <p class="section-lede">For one query, suppose its scaled scores against the tokens cat and sleeps are [2, 0]. Their scalar values are [10, 4].</p>
+  </div>
+      <ol class="worked-steps"><li>Softmax gives approximately [0.881, 0.119].</li>
+<li>Multiply values by weights: 0.881×10 and 0.119×4.</li>
+<li>Add them to obtain 9.286, a context vector dominated by cat.</li></ol>
+      <div class="answer-box"><span>Answer</span><p>The query retrieves mostly the first token because its compatibility score was much larger; attention is content-dependent weighted retrieval.</p></div>
+      <button class="complete-button" type="button" data-complete="example">Mark section complete</button>
+    </section>
+
+    <section class="content-section split-section" id="implementation" data-section="implementation">
+      <div>
+  <div class="section-head">
+    <p class="eyebrow">06 · Build it</p>
+    <h2>What changes when theory meets code?</h2>
+    <p class="section-lede">These are the checks that keep a correct-looking implementation from becoming a slow or unstable one.</p>
+  </div></div>
+      <ul class="check-list"><li>Represent Q, K, and V as [batch, heads, sequence, head_dim], compute scores with a batched matrix multiply, and apply the mask before softmax.</li>
+<li>Use a large negative value for forbidden decoder positions so their softmax weights become effectively zero.</li>
+<li>Include residual connections around attention and the MLP, and apply dropout at attention weights, residual branches, and embeddings as appropriate.</li>
+<li>For inference, cache earlier decoder keys and values so each generated token computes only its new projections.</li></ul>
+      <button class="complete-button" type="button" data-complete="implementation">Mark section complete</button>
+    </section>
+
+    <section class="content-section paper-section" id="paper" data-section="paper">
+      
+  <div class="section-head">
+    <p class="eyebrow">07 · Original paper</p>
+    <h2>Read the paper without getting lost</h2>
+    <p class="section-lede">Use three passes. You are not supposed to understand every appendix on the first read.</p>
+  </div>
+      <div class="reading-grid">
+        <article><span>PASS 1</span><h3>Before reading</h3><ul><li>Sketch Q, K, and V for a three-token sentence.</li>
+<li>Review why softmax is unchanged by adding one constant to every logit.</li></ul></article>
+        <article><span>PASS 2</span><h3>While reading</h3><ul><li>Track tensor shapes through Figure 1 and the attention equation.</li>
+<li>Separate architectural ideas from translation-specific training details.</li></ul></article>
+        <article><span>PASS 3</span><h3>After reading</h3><ul><li>Re-derive the √dₖ scaling from dot-product variance.</li>
+<li>Implement masked single-head attention before adding multi-head projections.</li></ul></article>
+      </div>
+      <div class="paper-cta">
+        <div><p class="eyebrow">PRIMARY SOURCE</p><h3>Transformer</h3><p>Ashish Vaswani et al. · 2017 · arXiv:1706.03762</p></div>
+        <div><a class="button button-primary" href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noreferrer">Abstract ↗</a><a class="button button-secondary" href="https://arxiv.org/pdf/1706.03762" target="_blank" rel="noreferrer">PDF ↗</a></div>
+      </div>
+      <button class="complete-button" type="button" data-complete="paper">Mark section complete</button>
+    </section>
+
+    <section class="content-section recall-section" id="recall" data-section="recall">
+      
+  <div class="section-head">
+    <p class="eyebrow">08 · Remember</p>
+    <h2>The small set of ideas worth carrying forward</h2>
+    
+  </div>
+      <div class="memory-grid"><article><span>1</span><p>Query asks, key labels, value answers.</p></article>
+<article><span>2</span><p>Attention communicates across tokens; the MLP computes within each token.</p></article>
+<article><span>3</span><p>Masking controls information flow, while positions supply order.</p></article></div>
+      <div class="pitfall-box"><h3>Common traps</h3><ul><li>Attention weights are useful diagnostics but are not guaranteed causal explanations of model decisions.</li>
+<li>Without position information, self-attention is permutation-equivariant and cannot distinguish reordered tokens by order alone.</li>
+<li>Standard full attention materializes or conceptually handles an n×n score matrix, so sequence cost grows quadratically.</li></ul></div>
+      <button class="complete-button" type="button" data-complete="recall">Mark section complete</button>
+    </section>
+
+    <section class="content-section" id="interview" data-section="interview">
+      
+  <div class="section-head">
+    <p class="eyebrow">09 · Interview prep</p>
+    <h2>Questions that reveal real understanding</h2>
+    <p class="section-lede">Say your answer aloud before opening the explanation.</p>
+  </div>
+      <div class="interview-list">
+      <details class="interview-card">
+        <summary><span>Q1</span>Why divide attention logits by √dₖ?</summary>
+        <p>If query and key components have unit variance, their dot product has variance proportional to dₖ. Scaling restores roughly unit variance, preventing softmax from becoming extremely peaked and gradients from shrinking.</p>
+      </details>
+
+      <details class="interview-card">
+        <summary><span>Q2</span>Why use multiple attention heads?</summary>
+        <p>Heads learn different projected similarity spaces, so the layer can represent several relations at once. Splitting the width also keeps total attention projection cost near that of one full-width head.</p>
+      </details>
+
+      <details class="interview-card">
+        <summary><span>Q3</span>What makes decoder self-attention autoregressive?</summary>
+        <p>A causal upper-triangular mask removes attention to future target positions. At training time all positions are computed in parallel, but each prediction receives only its prefix.</p>
+      </details></div>
+      <button class="complete-button" type="button" data-complete="interview">Mark section complete</button>
+    </section>
+
+    <section class="content-section quiz-section" id="quiz" data-section="quiz">
+      
+  <div class="section-head">
+    <p class="eyebrow">10 · Self-check</p>
+    <h2>Can you retrieve the core ideas?</h2>
+    <p class="section-lede">Retrieval beats rereading. Check each answer and explain why the alternatives fail.</p>
+  </div>
+      <div class="quiz-list">
+      <fieldset class="quiz-card" data-correct="2" data-explanation="Queries and keys determine weights; those weights combine the value vectors.">
+        <legend><span>1</span>Which matrix carries the information that is finally mixed?</legend>
+        <div class="quiz-options">
+          <label><input type="radio" name="quiz-0" value="0"><span>Queries</span></label>
+<label><input type="radio" name="quiz-0" value="1"><span>Keys</span></label>
+<label><input type="radio" name="quiz-0" value="2"><span>Values</span></label>
+        </div>
+        <button class="button button-secondary check-answer" type="button">Check answer</button>
+        <p class="quiz-feedback" aria-live="polite"></p>
+      </fieldset>
+
+      <fieldset class="quiz-card" data-correct="0" data-explanation="It sets future-position logits to negative infinity before softmax.">
+        <legend><span>2</span>What does a causal mask prevent?</legend>
+        <div class="quiz-options">
+          <label><input type="radio" name="quiz-1" value="0"><span>Reading future target tokens</span></label>
+<label><input type="radio" name="quiz-1" value="1"><span>Using multiple heads</span></label>
+<label><input type="radio" name="quiz-1" value="2"><span>Applying the MLP</span></label>
+        </div>
+        <button class="button button-secondary check-answer" type="button">Check answer</button>
+        <p class="quiz-feedback" aria-live="polite"></p>
+      </fieldset>
+
+      <fieldset class="quiz-card" data-correct="1" data-explanation="Unlike recurrence, the layer does not require the previous hidden state to compute the next position.">
+        <legend><span>3</span>Why is self-attention highly parallel during training?</legend>
+        <div class="quiz-options">
+          <label><input type="radio" name="quiz-2" value="0"><span>It has no learned parameters</span></label>
+<label><input type="radio" name="quiz-2" value="1"><span>All sequence positions can be computed with matrix operations</span></label>
+<label><input type="radio" name="quiz-2" value="2"><span>It removes backpropagation</span></label>
+        </div>
+        <button class="button button-secondary check-answer" type="button">Check answer</button>
+        <p class="quiz-feedback" aria-live="polite"></p>
+      </fieldset></div>
+      <div class="score-box" aria-live="polite"><span>Your score</span><strong id="quiz-score">0 / 3</strong></div>
+      <button class="complete-button" type="button" data-complete="quiz">Mark lesson complete</button>
+    </section>
+
+    <section class="finish-section">
+      <p class="eyebrow">END OF PAPER 01</p>
+      <h2>You now own the map. Revisit the math when you need the terrain.</h2>
+      <div class="finish-actions"><a class="button button-primary" href="#top">Review from top ↑</a><button class="button button-secondary" id="download-notes" type="button">Download memory notes</button></div>
+    </section>
+  </main>
+
+  <aside class="progress-dock" aria-label="Lesson completion">
+    <div><span>Lesson progress</span><strong id="completion-label">0%</strong></div>
+    <div class="completion-track"><span id="completion-bar"></span></div>
+  </aside>
+
+  <footer>
+    <div><span class="brand-mark">P/01</span><p>Independent educational notes. Read the original paper for authoritative details.</p></div>
+    <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noreferrer">arXiv:1706.03762 ↗</a>
+  </footer>
+  <script>window.PAPER_META = {"slug":"attention-is-all-you-need","shortTitle":"Transformer","memoryHooks":["Query asks, key labels, value answers.","Attention communicates across tokens; the MLP computes within each token.","Masking controls information flow, while positions supply order."]};</script>
+  <script src="script.js"></script>
+</body>
+</html>
